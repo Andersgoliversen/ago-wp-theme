@@ -4,6 +4,8 @@
  *
  * @package andersgoliversen
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <nav role="navigation" aria-label="<?php esc_attr_e( 'Primary', 'andersgoliversen' ); ?>" class="ml-auto">
 <?php

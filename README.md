@@ -19,6 +19,12 @@ Add blocks to the page selected as the static homepage to replace the default an
 
 Run `npm run zip` to build `dist/ago-wp-theme.zip`. The archive is assembled from an explicit allowlist of deployable theme files, so source files, build tools, dependencies, and temporary text files are excluded.
 
+## Security conventions
+
+- Every PHP file starts with `defined( 'ABSPATH' ) || exit;` so direct requests to theme files exit cleanly instead of triggering PHP fatal errors.
+- Do not add a top-level folder whose name starts with `page-`; that layout is a precondition for CVE-2026-87902 on unpatched WordPress cores.
+- JSON-LD is encoded with `JSON_HEX_TAG` so post data can never close the surrounding `<script>` tag.
+
 ## About this repository
 
 This project focuses on performance and simplicity. While it is tailored for andersgoliversen.com, other developers can explore the source to replicate aspects such as Tailwind integration, lazy-loaded images, and animated images/links/icons.

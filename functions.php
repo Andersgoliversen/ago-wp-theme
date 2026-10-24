@@ -5,6 +5,8 @@
  * @package andersgoliversen
  */
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Register navigation and theme supports.
  */
@@ -444,6 +446,9 @@ function ag_add_meta_description() {
         );
     }
 
+    // Term descriptions are rendered HTML, so reduce every source to plain text.
+    $description = trim( wp_strip_all_tags( $description ) );
+
     if ( $description ) {
         echo '<meta name="description" content="' . esc_attr( $description ) . '">' . "\n";
     }
@@ -727,7 +732,7 @@ function ag_add_singular_structured_data() {
         }
     }
 
-    echo '<script type="application/ld+json">' . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
+    echo '<script type="application/ld+json">' . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . '</script>' . "\n";
 }
 add_action( 'wp_head', 'ag_add_singular_structured_data' );
 
@@ -760,7 +765,7 @@ function ag_add_breadcrumb_structured_data() {
         );
     }
 
-    echo '<script type="application/ld+json">' . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
+    echo '<script type="application/ld+json">' . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . '</script>' . "\n";
 }
 add_action( 'wp_head', 'ag_add_breadcrumb_structured_data' );
 

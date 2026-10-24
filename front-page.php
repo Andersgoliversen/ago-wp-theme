@@ -3,6 +3,9 @@
 /**
  * Front-page template.
  */
+
+defined( 'ABSPATH' ) || exit;
+
 get_header();
 
 $front_page_content = '';

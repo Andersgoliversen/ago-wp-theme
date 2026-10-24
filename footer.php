@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <footer class="max-w-7xl mx-auto py-8 px-4 text-sm text-center">
     <nav class="mb-4 flex flex-wrap justify-center gap-4" aria-label="<?php esc_attr_e( 'Footer', 'andersgoliversen' ); ?>">
         <a href="<?php echo esc_url( home_url( '/' ) ); ?>"

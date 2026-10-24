@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <?php get_header(); ?>
 <main id="content" tabindex="-1" class="max-w-3xl mx-auto px-4 py-12 space-y-12">
     <h1 class="text-3xl font-semibold mb-4">

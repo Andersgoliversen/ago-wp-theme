@@ -6,6 +6,8 @@
  *
  * @package andersgoliversen
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?> class="scroll-smooth">

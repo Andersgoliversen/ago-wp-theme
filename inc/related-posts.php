@@ -5,6 +5,8 @@
  * @package andersgoliversen
  */
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Register custom image size for related post thumbnails.
  */
