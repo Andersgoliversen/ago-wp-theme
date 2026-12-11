@@ -13,7 +13,7 @@ if ( have_posts() ) :
                     the_title( '<h2 class="text-2xl font-semibold mb-4"><a href="' . esc_url( get_permalink() ) . '">', '</a></h2>' );
                     if ( has_post_thumbnail() ) {
                         echo '<a href="' . esc_url( get_permalink() ) . '">';
-                        the_post_thumbnail( 'large', array( 'class' => 'w-full max-h-[48rem] object-cover object-center' ) );
+                        the_post_thumbnail( 'large', array( 'class' => 'w-full max-h-[48rem] object-cover object-center', 'sizes' => '(max-width: 640px) calc(100vw - 2rem), 600px' ) );
                         echo '</a>';
                     }
 

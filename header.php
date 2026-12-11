@@ -52,11 +52,14 @@ defined( 'ABSPATH' ) || exit;
                                 <a href="<?php echo esc_url(home_url('/')); ?>"
                                         class="<?php echo esc_attr($logo_classes); ?> ag-interactive">
                                         <?php
-                                        // Use 'medium' size for the logo for better performance
-                                        // and add fetchpriority high as it's likely an LCP element.
+                                        // The logo is shown about 3em (~50px) tall. A matching `sizes`
+                                        // lets the browser pick a small file from srcset instead of a
+                                        // 300-768px one. fetchpriority=auto keeps it out of the high
+                                        // priority slot, so WordPress gives that to the page's real
+                                        // main image (featured image or first post image).
                                         echo wp_get_attachment_image(
                                                 get_theme_mod( 'custom_logo' ) ?: 8713,
-                                                'medium', // Changed from 'full' to 'medium'
+                                                'medium',
                                                 false,
                                                 [
                                                         'class'           => 'h-[3em] w-auto ag-icon', // Tailwind class for height, width auto
@@ -65,8 +68,9 @@ defined( 'ABSPATH' ) || exit;
                                                                 __( '%s - Home', 'andersgoliversen' ),
                                                                 get_bloginfo('name')
                                                         ),
-                                                        'fetchpriority'   => 'high', // Prioritize fetching this image
-                                                        'loading'         => 'eager', // Eager load LCP candidates
+                                                        'sizes'           => '56px',
+                                                        'fetchpriority'   => 'auto',
+                                                        'loading'         => 'eager', // Shown at the top of every page.
                                                 ]
                                         );
                                         ?>

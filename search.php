@@ -18,7 +18,7 @@
 
                 if ( has_post_thumbnail() ) {
                     echo '<a href="' . esc_url( get_permalink() ) . '">';
-                    the_post_thumbnail( 'large', [ 'class' => 'w-full max-h-[48rem] object-cover object-center' ] );
+                    the_post_thumbnail( 'large', [ 'class' => 'w-full max-h-[48rem] object-cover object-center', 'sizes' => '(max-width: 640px) calc(100vw - 2rem), 600px' ] );
                     echo '</a>';
                 }
 
