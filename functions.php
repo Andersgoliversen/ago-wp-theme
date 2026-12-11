@@ -1003,4 +1003,21 @@ function ag_redirect_out_of_range_pages() {
 }
 add_action( 'template_redirect', 'ag_redirect_out_of_range_pages' );
 
+/**
+ * Add profiles Yoast's user profile has no field for to the site's Person schema.
+ *
+ * @param array $data Person schema piece.
+ * @return array
+ */
+function ag_yoast_person_same_as( $data ) {
+    $extra = array(
+        'https://github.com/Andersgoliversen',
+    );
+
+    $data['sameAs'] = array_values( array_unique( array_merge( isset( $data['sameAs'] ) ? (array) $data['sameAs'] : array(), $extra ) ) );
+
+    return $data;
+}
+add_filter( 'wpseo_schema_person', 'ag_yoast_person_same_as' );
+
 require_once get_template_directory() . '/inc/related-posts.php';
