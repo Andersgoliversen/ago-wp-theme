@@ -103,38 +103,30 @@ function ag_nav_menu_link_attributes( $atts, $item, $args ) {
 add_filter( 'nav_menu_link_attributes', 'ag_nav_menu_link_attributes', 10, 3 );
 
 /**
- * Enqueue theme fonts from Google Fonts using a single optimized request.
+ * Preload the self-hosted fonts used above the fold.
+ *
+ * The @font-face rules live in assets/css/theme.css. Only the Latin regular
+ * files for body text (Source Sans 3) and headings (Alegreya) are preloaded;
+ * other weights, italics and Latin Extended load on demand.
  */
-function ag_enqueue_fonts() {
+function ag_preload_fonts() {
     if ( is_admin() ) {
         return;
     }
 
-    $fonts_url = 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400;1,700&family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap';
+    $fonts = array(
+        'source-sans-3-latin.woff2',
+        'alegreya-latin.woff2',
+    );
 
-    wp_enqueue_style( 'ag-fonts', $fonts_url, array(), null );
-}
-add_action( 'wp_enqueue_scripts', 'ag_enqueue_fonts', 5 );
-
-/**
- * Preconnect to font origins for faster text rendering.
- *
- * @param array  $urls          Resource hints.
- * @param string $relation_type Relation type.
- * @return array
- */
-function ag_resource_hints( $urls, $relation_type ) {
-    if ( 'preconnect' === $relation_type ) {
-        $urls[] = 'https://fonts.googleapis.com';
-        $urls[] = array(
-            'href'        => 'https://fonts.gstatic.com',
-            'crossorigin' => 'anonymous',
+    foreach ( $fonts as $font ) {
+        printf(
+            '<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n",
+            esc_url( get_template_directory_uri() . '/assets/fonts/' . $font )
         );
     }
-
-    return $urls;
 }
-add_filter( 'wp_resource_hints', 'ag_resource_hints', 10, 2 );
+add_action( 'wp_head', 'ag_preload_fonts', 1 );
 
 /**
  * Enqueue theme assets with file modification time for cache busting.

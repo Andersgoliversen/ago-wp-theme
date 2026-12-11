@@ -19,6 +19,7 @@ const archiver = require('archiver');
     'screenshot.{png,jpg,jpeg}',
     'assets/css/**',
     'assets/js/**',
+    'assets/fonts/**',
     'inc/**',
     'languages/**',
     'template-parts/**'
