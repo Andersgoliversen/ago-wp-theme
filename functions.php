@@ -825,4 +825,199 @@ function ag_append_post_date( $content ) {
 add_filter( 'the_content', 'ag_append_post_date', 18 );
 
 
+/**
+ * Minimum number of posts a term archive needs before search engines may index it.
+ *
+ * Most tags on this site hold one or two posts, so their archives duplicate the
+ * post itself and Google reports them as "Crawled/Discovered - currently not
+ * indexed". Every new post adds more of them, which is why that report keeps
+ * growing. Thin term archives are noindexed and left out of the sitemap; they
+ * become indexable on their own once they reach the threshold.
+ *
+ * @param string $taxonomy Taxonomy name.
+ * @return int Threshold, or 0 when the taxonomy is not handled.
+ */
+function ag_thin_term_threshold( $taxonomy ) {
+    $thresholds = apply_filters(
+        'ag_thin_term_thresholds',
+        array(
+            'post_tag' => 5,
+            'category' => 3,
+        )
+    );
+
+    return isset( $thresholds[ $taxonomy ] ) ? (int) $thresholds[ $taxonomy ] : 0;
+}
+
+/**
+ * Whether a term archive has too few posts to be worth indexing.
+ *
+ * @param WP_Term|mixed $term Term object.
+ * @return bool
+ */
+function ag_is_thin_term( $term ) {
+    if ( ! $term instanceof WP_Term ) {
+        return false;
+    }
+
+    $threshold = ag_thin_term_threshold( $term->taxonomy );
+
+    return $threshold > 0 && (int) $term->count < $threshold;
+}
+
+/**
+ * Whether the current request is a thin tag or category archive.
+ *
+ * @return bool
+ */
+function ag_is_thin_term_archive() {
+    return ( is_tag() || is_category() ) && ag_is_thin_term( get_queried_object() );
+}
+
+/**
+ * Noindex thin term archives when WordPress core outputs the robots meta tag.
+ *
+ * @param array $robots Robots directives.
+ * @return array
+ */
+function ag_noindex_thin_term_archives( $robots ) {
+    if ( ag_is_thin_term_archive() ) {
+        unset( $robots['index'], $robots['max-image-preview'], $robots['max-snippet'], $robots['max-video-preview'] );
+        $robots['noindex'] = true;
+        $robots['follow']  = true;
+    }
+
+    return $robots;
+}
+add_filter( 'wp_robots', 'ag_noindex_thin_term_archives' );
+
+/**
+ * Noindex thin term archives when Yoast SEO outputs the robots meta tag.
+ *
+ * @param string $robots Robots meta content.
+ * @return string
+ */
+function ag_yoast_noindex_thin_term_archives( $robots ) {
+    return ag_is_thin_term_archive() ? 'noindex, follow' : $robots;
+}
+add_filter( 'wpseo_robots', 'ag_yoast_noindex_thin_term_archives' );
+
+/**
+ * List the IDs of thin terms for sitemap exclusion.
+ *
+ * @param string[] $taxonomies Taxonomies to check.
+ * @return int[]
+ */
+function ag_get_thin_term_ids( $taxonomies = array( 'post_tag', 'category' ) ) {
+    $ids = array();
+
+    foreach ( $taxonomies as $taxonomy ) {
+        $threshold = ag_thin_term_threshold( $taxonomy );
+        if ( $threshold < 1 ) {
+            continue;
+        }
+
+        $terms = get_terms(
+            array(
+                'taxonomy'   => $taxonomy,
+                'hide_empty' => false,
+            )
+        );
+
+        if ( is_wp_error( $terms ) ) {
+            continue;
+        }
+
+        foreach ( $terms as $term ) {
+            if ( (int) $term->count < $threshold ) {
+                $ids[] = (int) $term->term_id;
+            }
+        }
+    }
+
+    return $ids;
+}
+
+/**
+ * Keep thin term archives out of the Yoast SEO sitemap.
+ *
+ * @param int[] $excluded Term IDs already excluded.
+ * @return int[]
+ */
+function ag_yoast_exclude_thin_terms_from_sitemap( $excluded ) {
+    return array_values( array_unique( array_merge( (array) $excluded, ag_get_thin_term_ids() ) ) );
+}
+add_filter( 'wpseo_exclude_from_sitemap_by_term_ids', 'ag_yoast_exclude_thin_terms_from_sitemap' );
+
+/**
+ * Keep thin term archives out of the WordPress core sitemap (used without Yoast).
+ *
+ * @param array  $args     Term query arguments.
+ * @param string $taxonomy Taxonomy name.
+ * @return array
+ */
+function ag_core_sitemap_exclude_thin_terms( $args, $taxonomy ) {
+    $thin = ag_get_thin_term_ids( array( $taxonomy ) );
+
+    if ( $thin ) {
+        $args['exclude'] = array_merge( isset( $args['exclude'] ) ? (array) $args['exclude'] : array(), $thin );
+    }
+
+    return $args;
+}
+add_filter( 'wp_sitemaps_taxonomies_query_args', 'ag_core_sitemap_exclude_thin_terms', 10, 2 );
+
+/**
+ * Number of posts per page on the blog index and archives.
+ *
+ * Ten per page put the oldest posts 40+ pages deep, too far for Google to
+ * reach them reliably. Archives show images, so a larger page stays useful.
+ */
+function ag_listing_posts_per_page( $query ) {
+    if ( is_admin() || ! $query->is_main_query() ) {
+        return;
+    }
+
+    if ( $query->is_home() || $query->is_category() || $query->is_tag() ) {
+        $query->set( 'posts_per_page', (int) apply_filters( 'ag_listing_posts_per_page', 24 ) );
+    }
+}
+add_action( 'pre_get_posts', 'ag_listing_posts_per_page' );
+
+/**
+ * Send page numbers that no longer exist (after raising posts per page) to the
+ * first page of the same listing instead of returning a 404.
+ */
+function ag_redirect_out_of_range_pages() {
+    if ( ! is_404() || (int) get_query_var( 'paged' ) < 2 ) {
+        return;
+    }
+
+    $path = wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH );
+    if ( ! $path || ! preg_match( '#^(.*?/)page/\d+/?$#', $path, $matches ) ) {
+        return;
+    }
+
+    wp_safe_redirect( home_url( $matches[1] ), 301 );
+    exit;
+}
+add_action( 'template_redirect', 'ag_redirect_out_of_range_pages' );
+
+/**
+ * Add profiles Yoast's user profile has no field for to the site's Person schema.
+ *
+ * @param array $data Person schema piece.
+ * @return array
+ */
+function ag_yoast_person_same_as( $data ) {
+    $extra = array(
+        'https://github.com/Andersgoliversen',
+    );
+
+    $data['sameAs'] = array_values( array_unique( array_merge( isset( $data['sameAs'] ) ? (array) $data['sameAs'] : array(), $extra ) ) );
+
+    return $data;
+}
+add_filter( 'wpseo_schema_person', 'ag_yoast_person_same_as' );
+
 require_once get_template_directory() . '/inc/related-posts.php';

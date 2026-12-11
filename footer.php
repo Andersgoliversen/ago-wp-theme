@@ -36,6 +36,32 @@
             </svg>
         </a>
     </nav>
+    <?php
+    // Category links on every page keep each archive one click from anywhere, so
+    // older posts stay within a few clicks of the homepage for visitors and crawlers.
+    $ag_footer_categories = get_categories(
+        array(
+            'parent'     => 0,
+            'hide_empty' => true,
+            'exclude'    => array( (int) get_option( 'default_category' ) ),
+            'orderby'    => 'name',
+        )
+    );
+    $ag_footer_categories = array_filter(
+        $ag_footer_categories,
+        function ( $category ) {
+            return ! ag_is_thin_term( $category );
+        }
+    );
+    if ( $ag_footer_categories ) :
+        ?>
+        <nav class="mb-4 flex flex-wrap justify-center gap-4" aria-label="<?php esc_attr_e( 'Browse by category', 'andersgoliversen' ); ?>">
+            <?php foreach ( $ag_footer_categories as $ag_category ) : ?>
+                <a href="<?php echo esc_url( get_category_link( $ag_category ) ); ?>"
+                   class="no-underline text-inherit decoration-transparent transition-transform duration-150 hover:scale-105 active:scale-95"><?php echo esc_html( $ag_category->name ); ?></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
     &copy; <?php echo esc_html( date_i18n( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?>
 </footer>
 
