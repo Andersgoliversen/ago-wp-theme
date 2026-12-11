@@ -22,7 +22,7 @@ Run `npm run zip` to build `dist/ago-wp-theme.zip`. The archive is assembled fro
 ## Security conventions
 
 - Every PHP file starts with `defined( 'ABSPATH' ) || exit;` so direct requests to theme files exit cleanly instead of triggering PHP fatal errors.
-- Do not add a top-level folder whose name starts with `page-`; that layout is a precondition for CVE-2026-87902 on unpatched WordPress cores.
+- Do not add a top-level folder whose name starts with `page-` (for example `page-templates/`). In WordPress 4.7.0–7.1.1, `get_page_template()` builds `page-<slug>` template paths from the request without validating them. A `page-*` directory in the active theme lets that path escape the theme and include arbitrary local PHP files ([CVE-2026-87902](https://app.opencve.io/cve/CVE-2026-87902), actively exploited). Fixed in 7.1.2 and backported to older branches. Keep core patched; this rule is defense in depth.
 - JSON-LD is encoded with `JSON_HEX_TAG` so post data can never close the surrounding `<script>` tag.
 
 ## About this repository
