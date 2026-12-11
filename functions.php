@@ -967,4 +967,40 @@ function ag_core_sitemap_exclude_thin_terms( $args, $taxonomy ) {
 }
 add_filter( 'wp_sitemaps_taxonomies_query_args', 'ag_core_sitemap_exclude_thin_terms', 10, 2 );
 
+/**
+ * Number of posts per page on the blog index and archives.
+ *
+ * Ten per page put the oldest posts 40+ pages deep, too far for Google to
+ * reach them reliably. Archives show images, so a larger page stays useful.
+ */
+function ag_listing_posts_per_page( $query ) {
+    if ( is_admin() || ! $query->is_main_query() ) {
+        return;
+    }
+
+    if ( $query->is_home() || $query->is_category() || $query->is_tag() ) {
+        $query->set( 'posts_per_page', (int) apply_filters( 'ag_listing_posts_per_page', 24 ) );
+    }
+}
+add_action( 'pre_get_posts', 'ag_listing_posts_per_page' );
+
+/**
+ * Send page numbers that no longer exist (after raising posts per page) to the
+ * first page of the same listing instead of returning a 404.
+ */
+function ag_redirect_out_of_range_pages() {
+    if ( ! is_404() || (int) get_query_var( 'paged' ) < 2 ) {
+        return;
+    }
+
+    $path = wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH );
+    if ( ! $path || ! preg_match( '#^(.*?/)page/\d+/?$#', $path, $matches ) ) {
+        return;
+    }
+
+    wp_safe_redirect( home_url( $matches[1] ), 301 );
+    exit;
+}
+add_action( 'template_redirect', 'ag_redirect_out_of_range_pages' );
+
 require_once get_template_directory() . '/inc/related-posts.php';
