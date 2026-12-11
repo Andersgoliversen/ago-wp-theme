@@ -825,4 +825,146 @@ function ag_append_post_date( $content ) {
 add_filter( 'the_content', 'ag_append_post_date', 18 );
 
 
+/**
+ * Minimum number of posts a term archive needs before search engines may index it.
+ *
+ * Most tags on this site hold one or two posts, so their archives duplicate the
+ * post itself and Google reports them as "Crawled/Discovered - currently not
+ * indexed". Every new post adds more of them, which is why that report keeps
+ * growing. Thin term archives are noindexed and left out of the sitemap; they
+ * become indexable on their own once they reach the threshold.
+ *
+ * @param string $taxonomy Taxonomy name.
+ * @return int Threshold, or 0 when the taxonomy is not handled.
+ */
+function ag_thin_term_threshold( $taxonomy ) {
+    $thresholds = apply_filters(
+        'ag_thin_term_thresholds',
+        array(
+            'post_tag' => 5,
+            'category' => 3,
+        )
+    );
+
+    return isset( $thresholds[ $taxonomy ] ) ? (int) $thresholds[ $taxonomy ] : 0;
+}
+
+/**
+ * Whether a term archive has too few posts to be worth indexing.
+ *
+ * @param WP_Term|mixed $term Term object.
+ * @return bool
+ */
+function ag_is_thin_term( $term ) {
+    if ( ! $term instanceof WP_Term ) {
+        return false;
+    }
+
+    $threshold = ag_thin_term_threshold( $term->taxonomy );
+
+    return $threshold > 0 && (int) $term->count < $threshold;
+}
+
+/**
+ * Whether the current request is a thin tag or category archive.
+ *
+ * @return bool
+ */
+function ag_is_thin_term_archive() {
+    return ( is_tag() || is_category() ) && ag_is_thin_term( get_queried_object() );
+}
+
+/**
+ * Noindex thin term archives when WordPress core outputs the robots meta tag.
+ *
+ * @param array $robots Robots directives.
+ * @return array
+ */
+function ag_noindex_thin_term_archives( $robots ) {
+    if ( ag_is_thin_term_archive() ) {
+        unset( $robots['index'], $robots['max-image-preview'], $robots['max-snippet'], $robots['max-video-preview'] );
+        $robots['noindex'] = true;
+        $robots['follow']  = true;
+    }
+
+    return $robots;
+}
+add_filter( 'wp_robots', 'ag_noindex_thin_term_archives' );
+
+/**
+ * Noindex thin term archives when Yoast SEO outputs the robots meta tag.
+ *
+ * @param string $robots Robots meta content.
+ * @return string
+ */
+function ag_yoast_noindex_thin_term_archives( $robots ) {
+    return ag_is_thin_term_archive() ? 'noindex, follow' : $robots;
+}
+add_filter( 'wpseo_robots', 'ag_yoast_noindex_thin_term_archives' );
+
+/**
+ * List the IDs of thin terms for sitemap exclusion.
+ *
+ * @param string[] $taxonomies Taxonomies to check.
+ * @return int[]
+ */
+function ag_get_thin_term_ids( $taxonomies = array( 'post_tag', 'category' ) ) {
+    $ids = array();
+
+    foreach ( $taxonomies as $taxonomy ) {
+        $threshold = ag_thin_term_threshold( $taxonomy );
+        if ( $threshold < 1 ) {
+            continue;
+        }
+
+        $terms = get_terms(
+            array(
+                'taxonomy'   => $taxonomy,
+                'hide_empty' => false,
+            )
+        );
+
+        if ( is_wp_error( $terms ) ) {
+            continue;
+        }
+
+        foreach ( $terms as $term ) {
+            if ( (int) $term->count < $threshold ) {
+                $ids[] = (int) $term->term_id;
+            }
+        }
+    }
+
+    return $ids;
+}
+
+/**
+ * Keep thin term archives out of the Yoast SEO sitemap.
+ *
+ * @param int[] $excluded Term IDs already excluded.
+ * @return int[]
+ */
+function ag_yoast_exclude_thin_terms_from_sitemap( $excluded ) {
+    return array_values( array_unique( array_merge( (array) $excluded, ag_get_thin_term_ids() ) ) );
+}
+add_filter( 'wpseo_exclude_from_sitemap_by_term_ids', 'ag_yoast_exclude_thin_terms_from_sitemap' );
+
+/**
+ * Keep thin term archives out of the WordPress core sitemap (used without Yoast).
+ *
+ * @param array  $args     Term query arguments.
+ * @param string $taxonomy Taxonomy name.
+ * @return array
+ */
+function ag_core_sitemap_exclude_thin_terms( $args, $taxonomy ) {
+    $thin = ag_get_thin_term_ids( array( $taxonomy ) );
+
+    if ( $thin ) {
+        $args['exclude'] = array_merge( isset( $args['exclude'] ) ? (array) $args['exclude'] : array(), $thin );
+    }
+
+    return $args;
+}
+add_filter( 'wp_sitemaps_taxonomies_query_args', 'ag_core_sitemap_exclude_thin_terms', 10, 2 );
+
 require_once get_template_directory() . '/inc/related-posts.php';
