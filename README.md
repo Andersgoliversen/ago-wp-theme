@@ -17,7 +17,24 @@ Add blocks to the page selected as the static homepage to replace the default an
 
 ## Deployment package
 
-Run `npm run zip` to build `dist/ago-wp-theme.zip`. The archive is assembled from an explicit allowlist of deployable theme files, so source files, build tools, dependencies, and temporary text files are excluded.
+Run `npm run zip` to build `dist/ago-wp-theme.zip`. The archive is assembled from an explicit allowlist of deployable theme files, so source files, build tools, and dependencies are excluded.
+
+## Versioning and releases
+
+The theme version lives in the `Version:` header of `style.css` and follows `MAJOR.MINOR.PATCH`:
+
+- **PATCH** (1.1.0 → 1.1.1): bug fixes and small style tweaks.
+- **MINOR** (1.1.0 → 1.2.0): new features or visible design changes.
+- **MAJOR** (1.1.0 → 2.0.0): changes that need content or settings to be updated on the site.
+
+To release:
+
+1. Bump `Version:` in `style.css` and merge it to `main`.
+2. Tag that commit and push the tag: `git tag v1.2.0 && git push origin v1.2.0`.
+3. The **Build** GitHub Action lints, builds, checks that the tag matches `style.css`, and publishes a GitHub release with `ago-wp-theme.zip` attached.
+4. Download the zip from the release and upload it under *Appearance → Themes → Add New → Upload Theme* in WordPress.
+
+`npm run theme-version` prints the current version. Every push and pull request also runs the lint and build, and fails if the committed files in `assets/` are out of date with the sources.
 
 ## Security conventions
 
