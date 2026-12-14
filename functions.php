@@ -1004,6 +1004,31 @@ function ag_redirect_out_of_range_pages() {
 add_action( 'template_redirect', 'ag_redirect_out_of_range_pages' );
 
 /**
+ * Stop advertising a feed for every tag, category, author and post comment
+ * thread. Search engines crawl those links, and each one turns up in Search
+ * Console as "Crawled - currently not indexed". The main /feed/ stays.
+ */
+function ag_remove_extra_feed_links() {
+    remove_action( 'wp_head', 'feed_links_extra', 3 );
+}
+add_action( 'after_setup_theme', 'ag_remove_extra_feed_links' );
+
+/**
+ * Tell search engines not to index the secondary feeds that are already known,
+ * so they move out of the crawl queue. Feed readers are not affected.
+ */
+function ag_noindex_secondary_feeds() {
+    if ( ! is_feed() || headers_sent() ) {
+        return;
+    }
+
+    if ( is_archive() || is_singular() || is_search() || is_comment_feed() ) {
+        header( 'X-Robots-Tag: noindex, follow', true );
+    }
+}
+add_action( 'template_redirect', 'ag_noindex_secondary_feeds' );
+
+/**
  * Add profiles Yoast's user profile has no field for to the site's Person schema.
  *
  * @param array $data Person schema piece.
